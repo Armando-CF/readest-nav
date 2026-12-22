@@ -116,6 +116,7 @@ jobs:
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           key: nav-android-arm64
+          cache-on-failure: true
 
       - name: compilar el APK
         working-directory: apps/readest-app
@@ -132,8 +133,9 @@ jobs:
           pnpm tauri icon ../../data/icons/readest-book.png
           git checkout .
           strings=src-tauri/gen/android/app/src/main/res/values/strings.xml
-          sed -i 's|>Readest<|>Readest Nav<|' "$strings"
-          grep -q '>Readest Nav<' "$strings"
+          cat "$strings"
+          sed -i -E 's|>"?Readest"?<|>"Readest Nav"<|' "$strings"
+          grep -q '"app_name">"Readest Nav"<' "$strings"
 
           base64 -d <<< "$KEY" > "$RUNNER_TEMP/keystore.p12"
           printf 'keyAlias=readestnav\npassword=readest-nav\nstoreFile=%s\n' "$RUNNER_TEMP/keystore.p12" \
