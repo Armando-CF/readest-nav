@@ -1,11 +1,9 @@
-# Compila Readest con los botones de Android junto a los menús.
-# Cada día revisa si salió una versión nueva de Readest; si ya está compilada, no hace nada.
+# Compila Readest con la solución oficial de los botones de Android (readest#9270, readest#9297).
+# Usa una versión fija del código de Readest y no lleva nuestro parche. Solo se ejecuta a mano.
 name: Compilar Readest Nav
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 9 * * *'
 
 permissions:
   contents: write
@@ -13,42 +11,13 @@ permissions:
 concurrency:
   group: compilar
 
-env:
-  # Súbelo cuando cambie el parche, para volver a compilar la misma versión.
-  REVISION: '1'
-
 jobs:
-  revisar:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.v.outputs.tag }}
-      release: ${{ steps.v.outputs.release }}
-      compilar: ${{ steps.v.outputs.compilar }}
-    steps:
-      - id: v
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=$(gh api repos/readest/readest/releases/latest --jq .tag_name)
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versión inesperada: $tag"; exit 1; }
-          release="${tag}-nav${REVISION}"
-          if gh release view "$release" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            compilar=no
-          else
-            compilar=si
-          fi
-          echo "Readest $tag -> $release, compilar: $compilar"
-          { echo "tag=$tag"; echo "release=$release"; echo "compilar=$compilar"; } >> "$GITHUB_OUTPUT"
-
   compilar:
-    needs: revisar
-    if: needs.revisar.outputs.compilar == 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      RELEASE: ${{ needs.revisar.outputs.release }}
-      TAG: ${{ needs.revisar.outputs.tag }}
+      RELEASE: v0.12.26-chrox1
+      COMMIT: 7263d489bb65f05876dd38b158a29e2236e398c3
     steps:
       - name: comprobar que existe la llave
         env:
@@ -60,34 +29,24 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: readest/readest
-          ref: ${{ needs.revisar.outputs.tag }}
+          ref: 7263d489bb65f05876dd38b158a29e2236e398c3 # main de Readest, 22 dic 2026
           persist-credentials: false
 
-      - name: descargar nuestro cambio
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: .nav
-          persist-credentials: false
-
-      - name: aplicar el cambio
+      - name: separar de la app oficial
         run: |
           set -euo pipefail
           git submodule update --init --recursive
-          echo '/.nav/' >> .git/info/exclude
-          git apply --index .nav/cambios/botones-navegacion.patch
 
           reemplazar() { # archivo, texto, nuevo: falla si el texto no está una sola vez
             [ "$(grep -cF -- "$2" "$1")" = 1 ] || { echo "::error::No encontré '$2' en $1"; exit 1; }
             sed -i "s|$2|$3|" "$1"
           }
-          # Se instala aparte de la app oficial, y con la opción ya encendida.
+          # Se instala aparte de la app oficial.
           reemplazar apps/readest-app/src-tauri/gen/android/app/build.gradle.kts \
             'applicationId = "com.bilingify.readest"' 'applicationId = "com.bilingify.readest.nav"'
-          reemplazar apps/readest-app/src/services/constants.ts \
-            'showNavigationBarWithToolbar: false' 'showNavigationBarWithToolbar: true'
 
-          # El paso de compilar hace "git checkout ."; sin este commit borraría el cambio.
-          git -c user.name=nav -c user.email=nav@localhost commit -qam 'Botones de navegación con los menús'
+          # El paso de compilar hace "git checkout ."; sin este commit borraría el identificador.
+          git -c user.name=nav -c user.email=nav@localhost commit -qam 'Identificador de Readest Nav'
           git show --stat
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -108,7 +67,7 @@ jobs:
 
       - name: probar el cambio
         working-directory: apps/readest-app
-        run: pnpm test --run src/__tests__/app/reader/navigation-bar-with-toolbar.test.tsx
+        run: pnpm test --run src/__tests__/hooks/useTheme-navigation-bar.test.tsx src/__tests__/app/reader/reader-status-bar-insets.test.tsx
 
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         with:
@@ -156,4 +115,5 @@ jobs:
           "$tools/aapt2" dump badging "$apk" | tee "$RUNNER_TEMP/badging.txt" | head -3
           grep -q "package: name='com.bilingify.readest.nav'" "$RUNNER_TEMP/badging.txt"
           gh release create "$RELEASE" "$apk" --repo "$GITHUB_REPOSITORY" --title "Readest Nav $RELEASE" \
-            --notes "Readest $TAG con los botones de Android junto a los menús. Código original: https://github.com/readest/readest/tree/$TAG (AGPL-3.0)."
+            --verify-tag --prerelease \
+            --notes "Versión de prueba con la solución oficial de los botones de Android (readest#9270). Código: https://github.com/readest/readest/tree/$COMMIT (AGPL-3.0)."

@@ -1,8 +1,8 @@
-# Readest Nav
+# Readest Nav: solución oficial
 
-Versión personal de [Readest](https://github.com/readest/readest) para Android: al tocar la pantalla, los botones de navegación (atrás, inicio, recientes) aparecen junto con los menús.
+Esta rama compila [Readest](https://github.com/readest/readest) con la solución que hizo su autor para la solicitud [readest#9231](https://github.com/readest/readest/issues/9231): los botones de Android aparecen junto con los menús.
 
-- `cambios/botones-navegacion.patch`: el cambio sobre el código de Readest.
-- `.github/workflows/compilar.yml`: revisa cada día si hay versión nueva, aplica el cambio, compila y publica el APK en **Releases**.
+- Cambio oficial: [readest#9270](https://github.com/readest/readest/pull/9270), con la corrección [readest#9297](https://github.com/readest/readest/pull/9297).
+- Nuestra solución anterior está en la rama [`solucion-original`](https://github.com/Armando-CF/readest-nav/tree/solucion-original).
 
-Se instala aparte de la app oficial. No es un proyecto oficial de Readest. Licencia: AGPL-3.0, igual que Readest.
+Se instala aparte de la app oficial. No es un proyecto oficial de Readest. Licencia: AGPL-3.0.
