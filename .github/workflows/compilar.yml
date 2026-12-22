@@ -115,5 +115,5 @@ jobs:
           "$tools/aapt2" dump badging "$apk" | tee "$RUNNER_TEMP/badging.txt" | head -3
           grep -q "package: name='com.bilingify.readest.nav'" "$RUNNER_TEMP/badging.txt"
           gh release create "$RELEASE" "$apk" --repo "$GITHUB_REPOSITORY" --title "Readest Nav $RELEASE" \
-            --verify-tag --prerelease \
-            --notes "Versión de prueba con la solución oficial de los botones de Android (readest#9270). Código: https://github.com/readest/readest/tree/$COMMIT (AGPL-3.0)."
+            --prerelease \
+            --notes "Versión de prueba con la solución oficial de los botones de Android (readest#9270). Compilada desde la rama version-chrox. Código: https://github.com/readest/readest/tree/$COMMIT (AGPL-3.0)."
